@@ -17,7 +17,7 @@ on:
         required: false
         default: 'auto'
         type: choice
-        options: [auto, flutter, rn, xcode]
+        options: [auto, flutter, rn, xcode, godot]
       app_name:
         description: '产物文件名（不带 .ipa）'
         required: false
@@ -27,6 +27,16 @@ on:
         description: 'Flutter 版本（仅 Flutter 项目）'
         required: false
         default: '3.27.4'
+        type: string
+      godot_ver:
+        description: 'Godot 版本（仅 Godot 项目，如 4.8-stable）'
+        required: false
+        default: '4.8-stable'
+        type: string
+      preset:
+        description: 'Godot iOS 导出预设名（仅 Godot 项目）'
+        required: false
+        default: 'iOS'
         type: string
       sub_dir:
         description: '项目在子目录时填，留空=仓库根目录'
@@ -58,6 +68,7 @@ jobs:
           echo "类型:   ${{ inputs.kind }}"
           echo "产物:   ${{ inputs.app_name }}.ipa"
           echo "子目录: ${{ inputs.sub_dir }}"
+          echo "Godot:  ${{ inputs.godot_ver }} / 预设 ${{ inputs.preset }}"
           xcodebuild -version
           sw_vers
 
@@ -100,7 +111,7 @@ jobs:
           fi
           if [ "$KIND" = "unknown" ]; then
             echo "ERROR: 无法判断项目类型，请手动指定 kind"
-            find "$SRC" -maxdepth 2 \( -name '*.xcodeproj' -o -name 'pubspec.yaml' -o -name 'package.json' \) | head
+            find "$SRC" -maxdepth 2 \( -name '*.xcodeproj' -o -name 'pubspec.yaml' -o -name 'package.json' -o -name 'project.godot' \) | head
             exit 1
           fi
           echo "kind=$KIND" >> "$GITHUB_OUTPUT"
@@ -131,6 +142,12 @@ jobs:
         run: |
           bash "$GITHUB_WORKSPACE/scripts/build-xcode.sh" \
             "${{ steps.detect.outputs.src }}" "${{ inputs.app_name }}" "${{ inputs.scheme }}"
+
+      - name: 构建 Godot
+        if: steps.detect.outputs.kind == 'godot'
+        run: |
+          bash "$GITHUB_WORKSPACE/scripts/build-godot.sh" \
+            "${{ steps.detect.outputs.src }}" "${{ inputs.app_name }}" "${{ inputs.preset }}" "${{ inputs.godot_ver }}"
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
