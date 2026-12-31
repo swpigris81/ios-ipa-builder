@@ -1,9 +1,13 @@
 #!/bin/sh
-# 自动判断项目类型，输出 flutter / rn / xcode / unknown
+# 自动判断项目类型，输出 flutter / rn / xcode / godot / unknown
 # 用法: sh detect.sh <项目根目录>
 
 DIR="${1:-.}"
 cd "$DIR" || { echo "unknown"; exit 0; }
+
+if [ -f project.godot ]; then
+  echo "godot"; exit 0
+fi
 
 if [ -f pubspec.yaml ] && [ -d lib ] && grep -qE '^[[:space:]]*flutter:' pubspec.yaml; then
   echo "flutter"; exit 0
