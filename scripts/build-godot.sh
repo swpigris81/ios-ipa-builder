@@ -25,14 +25,18 @@ fi
 echo "===== 下载 Godot ${VER} 与导出模板 ====="
 GODOT_HOME="$RUNNER_TEMP/godot"
 mkdir -p "$GODOT_HOME"
-curl -L --retry 3 -o "$GODOT_HOME/godot.zip" \
-  "https://github.com/godotengine/godot/releases/download/${VER}/Godot_v${VER}_macos.universal.zip"
+ARCH=$(uname -m)
+echo "runner arch: ${ARCH}"
+URL_ARCH="https://github.com/godotengine/godot/releases/download/${VER}/Godot_v${VER}_macos.${ARCH}.zip"
+URL_UNIV="https://github.com/godotengine/godot/releases/download/${VER}/Godot_v${VER}_macos.universal.zip"
+curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$GODOT_HOME/godot.zip" "$URL_ARCH" \
+  || curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$GODOT_HOME/godot.zip" "$URL_UNIV"
 unzip -q "$GODOT_HOME/godot.zip" -d "$GODOT_HOME"
 xattr -dr com.apple.quarantine "$GODOT_HOME/Godot.app" 2>/dev/null || true
 GODOT_BIN="$GODOT_HOME/Godot.app/Contents/MacOS/Godot"
 "$GODOT_BIN" --version
 
-curl -L --retry 3 -o "$GODOT_HOME/templates.tpz" \
+curl -fsSL --retry 5 --retry-delay 3 --retry-all-errors -o "$GODOT_HOME/templates.tpz" \
   "https://github.com/godotengine/godot/releases/download/${VER}/Godot_v${VER}_export_templates.tpz"
 mkdir -p "$HOME/Library/Application Support/Godot/export_templates"
 unzip -q "$GODOT_HOME/templates.tpz" -d "$GODOT_HOME/tpl"
